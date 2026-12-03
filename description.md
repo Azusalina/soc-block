@@ -193,8 +193,16 @@ Maintaining the catalog:
 
 ## Validation results
 
-- `node --test tests/blocker.test.mjs`: 8 tests pass, including 39 URL cases across all built-in zones, catalog field checks, host-scoped CSS, tap interception, History API routes, `window.open` and the double-injection guard.
-- The iOS build and the XCTest suite run on GitHub Actions (`macos-26`). See the latest **Build IPA** run in the repository's Actions tab for the current status.
+Checked on 2026-12-03:
+
+- `node --test tests/blocker.test.mjs`: 8 of 8 tests pass, locally (Node 24) and in CI (Node 22). They cover 39 URL cases across all built-in zones, catalog field checks, host-scoped CSS, tap interception, History API routes, `window.open` and the double-injection guard.
+- XCTest on the iOS Simulator (GitHub Actions `macos-26`, Xcode 26.6): 20 passed, 0 failed, 0 skipped. The tests cover the rule engine, path rules, catalog merge, `sms:` parsing and statistics timing.
+- Unsigned Release build for `iphoneos`:
+  - No Swift warnings and no delegate "nearly matches" warnings.
+  - `SocBlock-0.1.0.ipa` is 515 KB and holds `Payload/SocBlock.app` with `blocker.js`, `catalog.json`, `Assets.car` and the app icons.
+  - Info.plist: bundle ID `io.github.azusalina.socblock`, minimum iOS 16.0, iPhone and iPad.
+- Not yet checked: behaviour on a real device against the live sites. Sideload the IPA and confirm Reels/Shorts blocking, the block message, DMs, the SMS composer and stats.
+- The first CI run found three compile errors that the Linux-side review missed: main-actor default arguments, and an expression too slow to type-check. They were fixed before release.
 
 ## History
 
