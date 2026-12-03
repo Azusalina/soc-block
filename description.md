@@ -206,6 +206,7 @@ Checked on 2026-12-03:
 
 ## History
 
+- **2026-12-03** — 1.0.0. First stable release, published as GitHub release `v1.0.0` from `main`. Same features as 0.1.0. The local product folder is now `soc-banned`; the GitHub repository is still `Azusalina/soc-block`.
 - **2026-12-03** — 0.1.0. First version:
   - In-app browser with four-layer zone enforcement, strict block screen, per-app messages, statistics, SMS composer and system hand-off, onboarding and the hide-the-originals guide.
   - Built-in catalog for six services, plus custom websites and rules.
