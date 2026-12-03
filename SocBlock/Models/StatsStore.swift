@@ -53,7 +53,7 @@ final class StatsStore: ObservableObject {
         prune()
     }
 
-    static var defaultFileURL: URL {
+    nonisolated static var defaultFileURL: URL {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return directory.appendingPathComponent("stats.json")
     }

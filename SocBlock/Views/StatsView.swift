@@ -445,13 +445,22 @@ private struct ZoneTable: View {
     let total: DayStats
     @EnvironmentObject private var settings: SettingsStore
 
-    var body: some View {
-        let rows = total.attempts
-            .flatMap { serviceID, zones in
-                zones.map { Row(serviceID: serviceID, zoneID: $0.key, count: $0.value) }
+    private var rows: [Row] {
+        var result: [Row] = []
+        for (serviceID, zones) in total.attempts {
+            for (zoneID, count) in zones where count > 0 {
+                result.append(Row(serviceID: serviceID, zoneID: zoneID, count: count))
             }
-            .filter { $0.count > 0 }
-            .sorted { $0.count == $1.count ? $0.id < $1.id : $0.count > $1.count }
+        }
+        result.sort { lhs, rhs in
+            if lhs.count != rhs.count { return lhs.count > rhs.count }
+            return lhs.id < rhs.id
+        }
+        return result
+    }
+
+    var body: some View {
+        let rows = self.rows
 
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
