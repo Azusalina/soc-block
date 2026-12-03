@@ -1,0 +1,167 @@
+[
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "symbol": "play.rectangle",
+    "homeURL": "https://m.youtube.com/",
+    "hosts": ["youtube.com"],
+    "blockMessage": "Shorts are switched off. Watch something you picked on purpose.",
+    "isEnabled": true,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "youtube.shorts",
+        "name": "Shorts",
+        "detail": "Short vertical videos, the Shorts tab, Shorts shelves and channel Shorts tabs.",
+        "pathPatterns": [
+          "^/shorts(/|$)",
+          "^/(@[^/]+|channel/[^/]+|c/[^/]+|user/[^/]+)/shorts(/|$)"
+        ],
+        "hideSelectors": [
+          "ytm-pivot-bar-item-renderer:has(.pivot-shorts)",
+          "ytm-reel-shelf-renderer",
+          "ytm-rich-section-renderer:has(ytm-reel-shelf-renderer)",
+          "ytm-shorts-lockup-view-model",
+          "ytm-shorts-lockup-view-model-v2",
+          "ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model)",
+          "ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2)",
+          "grid-shelf-view-model:has(ytm-shorts-lockup-view-model-v2)",
+          "ytd-reel-shelf-renderer",
+          "ytd-rich-shelf-renderer[is-shorts]",
+          "ytd-guide-entry-renderer:has(a[title=\"Shorts\"])",
+          "ytd-mini-guide-entry-renderer:has(a[title=\"Shorts\"])",
+          "a[href^=\"/shorts\"]"
+        ],
+        "isEnabled": true,
+        "isCustom": false
+      }
+    ]
+  },
+  {
+    "id": "instagram",
+    "name": "Instagram",
+    "symbol": "camera",
+    "homeURL": "https://www.instagram.com/",
+    "hosts": ["instagram.com"],
+    "blockMessage": "Reels are switched off. Send a friend a message instead.",
+    "isEnabled": true,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "instagram.reels",
+        "name": "Reels",
+        "detail": "The Reels tab, single reels and the Reels tab on profiles.",
+        "pathPatterns": ["^/reels?(/|$)", "^/[^/]+/reels?(/|$)"],
+        "hideSelectors": [
+          "a[href=\"/reels/\"]",
+          "a[href^=\"/reels/\"]",
+          "a[href$=\"/reels/\"]"
+        ],
+        "isEnabled": true,
+        "isCustom": false
+      },
+      {
+        "id": "instagram.explore",
+        "name": "Explore",
+        "detail": "The recommended Explore grid. On the mobile site this is also where search starts.",
+        "pathPatterns": ["^/explore/?$"],
+        "hideSelectors": ["a[href=\"/explore/\"]"],
+        "isEnabled": false,
+        "isCustom": false
+      }
+    ]
+  },
+  {
+    "id": "threads",
+    "name": "Threads",
+    "symbol": "at",
+    "homeURL": "https://www.threads.com/",
+    "hosts": ["threads.com", "threads.net"],
+    "blockMessage": "That's switched off here. Catch up with the people you follow.",
+    "isEnabled": true,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "threads.search",
+        "name": "Search & trends",
+        "detail": "The search tab with trending topics and suggested accounts.",
+        "pathPatterns": ["^/search(/|$)"],
+        "hideSelectors": ["a[href=\"/search\"]", "a[href^=\"/search?\"]"],
+        "isEnabled": false,
+        "isCustom": false
+      }
+    ]
+  },
+  {
+    "id": "facebook",
+    "name": "Facebook",
+    "symbol": "person.2",
+    "homeURL": "https://m.facebook.com/",
+    "hosts": ["facebook.com", "fb.com"],
+    "blockMessage": "Reels and Video are switched off. You're here for people, not the feed.",
+    "isEnabled": false,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "facebook.reels",
+        "name": "Reels",
+        "detail": "Reels and single reel pages.",
+        "pathPatterns": ["^/reels?(/|$)"],
+        "hideSelectors": ["a[href^=\"/reel\"]", "a[href*=\"facebook.com/reel\"]"],
+        "isEnabled": true,
+        "isCustom": false
+      },
+      {
+        "id": "facebook.watch",
+        "name": "Video",
+        "detail": "The Video tab (Watch).",
+        "pathPatterns": ["^/watch(/|$)"],
+        "hideSelectors": ["a[href^=\"/watch\"]", "a[href*=\"facebook.com/watch\"]"],
+        "isEnabled": true,
+        "isCustom": false
+      }
+    ]
+  },
+  {
+    "id": "x",
+    "name": "X",
+    "symbol": "text.bubble",
+    "homeURL": "https://x.com/home",
+    "hosts": ["x.com", "twitter.com"],
+    "blockMessage": "Trends are switched off.",
+    "isEnabled": false,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "x.explore",
+        "name": "Explore & trends",
+        "detail": "The Explore tab and trending topics. Search starts here on the mobile site.",
+        "pathPatterns": ["^/explore(/|$)", "^/i/trends(/|$)"],
+        "hideSelectors": ["a[href=\"/explore\"]", "a[href^=\"/explore/\"]"],
+        "isEnabled": false,
+        "isCustom": false
+      }
+    ]
+  },
+  {
+    "id": "reddit",
+    "name": "Reddit",
+    "symbol": "bubble.left.and.bubble.right",
+    "homeURL": "https://www.reddit.com/",
+    "hosts": ["reddit.com"],
+    "blockMessage": "r/popular and r/all are switched off.",
+    "isEnabled": false,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "reddit.popular",
+        "name": "Popular & All",
+        "detail": "The r/popular and r/all feeds.",
+        "pathPatterns": ["^/r/(popular|all)(/|$)"],
+        "hideSelectors": ["a[href^=\"/r/popular\"]", "a[href^=\"/r/all\"]"],
+        "isEnabled": false,
+        "isCustom": false
+      }
+    ]
+  }
+]

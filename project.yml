@@ -1,0 +1,65 @@
+name: SocBlock
+
+options:
+  bundleIdPrefix: io.github.azusalina
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  SocBlock:
+    type: application
+    platform: iOS
+    sources:
+      - path: SocBlock
+        excludes:
+          - "Resources/blocker.js"
+      - path: SocBlock/Resources/blocker.js
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: SocBlock
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.azusalina.socblock
+        INFOPLIST_FILE: SocBlock/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+
+  SocBlockTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SocBlockTests
+    dependencies:
+      - target: SocBlock
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.azusalina.socblock.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SocBlock.app/SocBlock"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  SocBlock:
+    build:
+      targets:
+        SocBlock: all
+        SocBlockTests: [test]
+    test:
+      config: Debug
+      targets:
+        - SocBlockTests
+    run:
+      config: Debug
+    archive:
+      config: Release
