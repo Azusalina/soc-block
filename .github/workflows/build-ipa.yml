@@ -71,6 +71,23 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -quiet
 
+      - name: Test summary
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results summary --path build/UnitTests.xcresult --compact > summary.json
+          python3 - summary.json <<'PY'
+          import json, os, sys
+          s = json.load(open(sys.argv[1]))
+          line = (f"{s.get('result')}: {s.get('passedTests', 0)} passed, "
+                  f"{s.get('failedTests', 0)} failed, {s.get('skippedTests', 0)} skipped "
+                  f"of {s.get('totalTestCount', 0)} tests")
+          print(line)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(f"### Unit tests\n\n{line}\n")
+          if not s.get("totalTestCount"):
+              sys.exit("No unit tests ran")
+          PY
+
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
