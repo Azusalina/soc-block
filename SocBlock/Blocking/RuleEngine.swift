@@ -20,10 +20,22 @@ struct RuleEngine {
         let selectors: [String]
     }
 
+    /// A feed filter as the in-page script receives it.
+    struct FilterConfig: Encodable, Equatable {
+        let id: String
+        let kind: String
+        let hosts: [String]
+        let selectors: [String]
+        let item: String
+        let patterns: [String]
+    }
+
     private let entries: [Entry]
+    let filters: [FilterConfig]
 
     init(services: [Service]) {
         var entries: [Entry] = []
+        var filters: [FilterConfig] = []
         for service in services {
             let hosts = service.hosts.map { $0.lowercased() }
             for zone in service.zones where zone.isEnabled {
@@ -44,8 +56,25 @@ struct RuleEngine {
                     selectors: zone.hideSelectors
                 ))
             }
+            for filter in service.filters where filter.isEnabled && !hosts.isEmpty {
+                // Keep only expressions both engines accept, as with zone patterns.
+                let patterns = filter.textPatterns.filter {
+                    (try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])) != nil
+                }
+                let item = patterns.isEmpty ? "" : filter.itemSelector
+                guard !filter.selectors.isEmpty || !item.isEmpty else { continue }
+                filters.append(FilterConfig(
+                    id: filter.id,
+                    kind: filter.kind,
+                    hosts: hosts,
+                    selectors: filter.selectors,
+                    item: item,
+                    patterns: item.isEmpty ? [] : patterns
+                ))
+            }
         }
         self.entries = entries
+        self.filters = filters
     }
 
     var isEmpty: Bool { entries.isEmpty }
@@ -89,20 +118,24 @@ struct RuleEngine {
         }
         struct Config: Encodable {
             let zones: [ZoneConfig]
+            let filters: [FilterConfig]
         }
 
-        let config = Config(zones: entries.map {
-            ZoneConfig(
-                id: $0.match.zoneID,
-                hosts: $0.hosts,
-                patterns: $0.patterns,
-                selectors: hideEntryPoints ? $0.selectors : []
-            )
-        })
+        let config = Config(
+            zones: entries.map {
+                ZoneConfig(
+                    id: $0.match.zoneID,
+                    hosts: $0.hosts,
+                    patterns: $0.patterns,
+                    selectors: hideEntryPoints ? $0.selectors : []
+                )
+            },
+            filters: filters
+        )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.withoutEscapingSlashes]
         let json = (try? encoder.encode(config)).flatMap { String(data: $0, encoding: .utf8) }
-            ?? "{\"zones\":[]}"
+            ?? "{\"zones\":[],\"filters\":[]}"
         return "window.__socblockConfig = \(json);\n" + Self.guardScript
     }
 

@@ -1,21 +1,26 @@
+import Combine
 import SwiftUI
 
-/// The Apps tab: today's summary, the chosen apps, and a way to message people.
+/// The Apps tab: today's summary, Sleep Mode, the chosen apps, and a way to message people.
 struct HomeView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var stats: StatsStore
-    @State private var openService: Service?
+    @EnvironmentObject private var pool: BrowserPool
+    @State private var now = Date()
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12)
     ]
 
+    private let clock = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     todaySummary
+                    sleepBanner
                     appsGrid
                     stayInTouch
                 }
@@ -24,18 +29,28 @@ struct HomeView: View {
             .background(Theme.page.ignoresSafeArea())
             .navigationTitle("SocBlock")
         }
-        .fullScreenCover(item: $openService) { service in
-            BrowserScreen(
-                service: service,
-                allServices: settings.services,
-                hideEntryPoints: settings.settings.hideEntryPoints
-            )
-            .environmentObject(settings)
-            .environmentObject(stats)
-        }
+        .onReceive(clock) { now = $0 }
     }
 
     // MARK: Sections
+
+    @ViewBuilder
+    private var sleepBanner: some View {
+        let sleep = settings.settings.sleep
+        if let window = sleep.activeWindow(at: now) {
+            SleepBanner(
+                title: "Sleep Mode is on",
+                detail: "Apps open again at \(window.end.formatted(date: .omitted, time: .shortened)).",
+                isActive: true
+            )
+        } else if let next = sleep.nextWindow(after: now), next.start.timeIntervalSince(now) < 3 * 3600 {
+            SleepBanner(
+                title: "Sleep Mode at \(next.start.formatted(date: .omitted, time: .shortened))",
+                detail: "Apps lock then until \(next.end.formatted(date: .omitted, time: .shortened)).",
+                isActive: false
+            )
+        }
+    }
 
     private var todaySummary: some View {
         let today = stats.day(Date())
@@ -71,16 +86,28 @@ struct HomeView: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(settings.visibleServices) { service in
                         Button {
-                            openService = service
+                            pool.open(service)
                         } label: {
                             ServiceTile(
                                 service: service,
-                                seconds: stats.day(Date()).seconds[service.id] ?? 0
+                                seconds: stats.day(Date()).seconds[service.id] ?? 0,
+                                isSleeping: settings.settings.sleep.isLocked(serviceID: service.id, at: now)
                             )
                         }
                         .buttonStyle(PressableStyle())
+                        .contextMenu {
+                            Button {
+                                settings.setVisible(false, serviceID: service.id)
+                            } label: {
+                                Label("Hide from Apps tab", systemImage: "eye.slash")
+                            }
+                        }
                     }
                 }
+                Text("Touch and hold an app to hide it. Bring it back in Settings.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
         }
     }
@@ -131,16 +158,46 @@ private struct SummaryFigure: View {
     }
 }
 
+private struct SleepBanner: View {
+    let title: String
+    let detail: String
+    let isActive: Bool
+
+    var body: some View {
+        Card {
+            HStack(spacing: 14) {
+                ServiceIcon(symbol: isActive ? "moon.zzz.fill" : "moon", size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct ServiceTile: View {
     let service: Service
     let seconds: Double
+    var isSleeping = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 ServiceIcon(symbol: service.symbol, size: 40)
                 Spacer(minLength: 0)
-                if service.enabledZoneCount > 0 {
+                if isSleeping {
+                    Image(systemName: "moon.zzz.fill")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityLabel("Closed by Sleep Mode")
+                } else if service.enabledZoneCount > 0 {
                     Image(systemName: "hand.raised.fill")
                         .font(.caption)
                         .foregroundStyle(.tertiary)

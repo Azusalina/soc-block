@@ -20,7 +20,7 @@ final class RuleEngineTests: XCTestCase {
 
     func testCatalogLoads() {
         let ids = ServiceCatalog.builtIn.map(\.id)
-        XCTAssertEqual(ids, ["youtube", "instagram", "threads", "facebook", "x", "reddit"])
+        XCTAssertEqual(ids, ["youtube", "instagram", "threads", "facebook", "x", "reddit", "bilibili"])
     }
 
     func testRestrictedPaths() {

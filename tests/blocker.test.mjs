@@ -11,7 +11,7 @@ const catalog = JSON.parse(
 );
 
 // Mirrors RuleEngine.userScriptSource on the native side.
-function configFrom({ onlyEnabled = false, selectors = true } = {}) {
+function configFrom({ onlyEnabled = false, selectors = true, filters = false } = {}) {
   return {
     zones: catalog.flatMap((service) =>
       service.zones
@@ -22,18 +22,60 @@ function configFrom({ onlyEnabled = false, selectors = true } = {}) {
           patterns: zone.pathPatterns,
           selectors: selectors ? zone.hideSelectors : []
         }))
-    )
+    ),
+    filters: filters
+      ? catalog.flatMap((service) =>
+          (service.filters || [])
+            .filter((filter) => filter.isEnabled)
+            .map((filter) => ({
+              id: filter.id,
+              kind: filter.kind,
+              hosts: service.hosts,
+              selectors: filter.selectors,
+              item: filter.textPatterns.length > 0 ? filter.itemSelector : '',
+              patterns: filter.textPatterns
+            }))
+        )
+      : []
+  };
+}
+
+// A fake element for feed-filter tests: visible text, attributes and style.
+function element(text, extra = {}) {
+  const attributes = {};
+  const style = {};
+  return {
+    innerText: text,
+    textContent: text.replace(/\n/g, ''),
+    getAttribute: (name) => (name in attributes ? attributes[name] : null),
+    setAttribute: (name, value) => {
+      attributes[name] = String(value);
+    },
+    style: {
+      setProperty: (name, value, priority) => {
+        style[name] = `${value}${priority ? ' !' + priority : ''}`;
+      }
+    },
+    get hiddenAs() {
+      return attributes['data-socblock-hidden'] || null;
+    },
+    get display() {
+      return style.display || null;
+    },
+    ...extra
   };
 }
 
 // A minimal browser-like global: location, history, document, window.open and
 // the WebKit message bridge. Enough for the guard; not a DOM implementation.
-function makePage(href, config = configFrom()) {
+// `dom` maps a CSS selector to the fake elements it finds.
+function makePage(href, config = configFrom(), dom = {}) {
   const messages = [];
   const listeners = {};
   const elements = {};
   const historyCalls = [];
   const opened = [];
+  const timers = [];
   const location = new URL(href);
 
   const document = {
@@ -45,6 +87,7 @@ function makePage(href, config = configFrom()) {
     documentElement: {},
     getElementById: (id) => elements[id] || null,
     createElement: (tag) => ({ tag, id: '', textContent: '' }),
+    querySelectorAll: (selector) => dom[selector] || [],
     addEventListener() {}
   };
 
@@ -71,12 +114,20 @@ function makePage(href, config = configFrom()) {
       (listeners[type] ||= []).push(listener);
     },
     setInterval() {},
+    setTimeout(callback) {
+      timers.push(callback);
+      return timers.length;
+    },
     open(url) {
       opened.push(url);
       return {};
     }
   };
   page.window = page;
+
+  function runTimers() {
+    while (timers.length > 0) timers.shift()();
+  }
 
   const context = vm.createContext(page);
   vm.runInContext(script, context);
@@ -104,7 +155,17 @@ function makePage(href, config = configFrom()) {
     return event;
   }
 
-  return { page, messages, historyCalls, opened, elements, click, match: (u) => page.__socblock.match(u) };
+  return {
+    page,
+    messages,
+    historyCalls,
+    opened,
+    elements,
+    click,
+    runTimers,
+    dom,
+    match: (u) => page.__socblock.match(u)
+  };
 }
 
 const cases = [
@@ -245,4 +306,127 @@ test('a page that starts in a restricted zone is reported once', () => {
   // A second injection (for example a re-run user script) installs nothing new.
   vm.runInContext(script, vm.createContext(page.page));
   assert.equal(page.messages.length, 1);
+});
+
+// Bilibili was added in 2.0; its zone sits with the others.
+test('Bilibili rankings are a zone; videos, spaces and search stay open', () => {
+  const { match } = makePage('https://example.com/');
+  assert.equal(match('https://m.bilibili.com/ranking'), 'bilibili.ranking');
+  assert.equal(match('https://m.bilibili.com/ranking/36'), 'bilibili.ranking');
+  assert.equal(match('https://www.bilibili.com/v/popular/all'), 'bilibili.ranking');
+  assert.equal(match('https://m.bilibili.com/'), null);
+  assert.equal(match('https://m.bilibili.com/video/BV1xx411c7mD'), null);
+  assert.equal(match('https://m.bilibili.com/space/2'), null);
+  assert.equal(match('https://m.bilibili.com/search?keyword=swift'), null);
+  assert.equal(match('https://m.bilibili.com/rankingsomething'), null);
+});
+
+test('catalog feed filters have every field the Swift decoder needs', () => {
+  const keys = ['id', 'name', 'detail', 'kind', 'selectors', 'itemSelector', 'textPatterns', 'isEnabled'];
+  const kinds = new Set(['ads', 'suggested', 'reels', 'prompts']);
+  const ids = new Set();
+  for (const service of catalog) {
+    assert.ok(Array.isArray(service.filters), `${service.id} has no filters array`);
+    for (const filter of service.filters) {
+      for (const key of keys) assert.ok(key in filter, `${filter.id} is missing ${key}`);
+      assert.ok(kinds.has(filter.kind), `${filter.id} has unknown kind ${filter.kind}`);
+      assert.ok(!ids.has(filter.id), `duplicate filter id ${filter.id}`);
+      ids.add(filter.id);
+      assert.ok(filter.selectors.length > 0 || filter.textPatterns.length > 0, `${filter.id} hides nothing`);
+      if (filter.textPatterns.length > 0) assert.ok(filter.itemSelector, `${filter.id} has patterns but no items`);
+      for (const pattern of filter.textPatterns) assert.doesNotThrow(() => new RegExp(pattern, 'i'), pattern);
+    }
+  }
+});
+
+test('feed filters hide ads, suggested posts and feed reels, and report counts per kind', () => {
+  const post = element('alice\n•\n2h\nA walk by the sea');
+  const ad = element('somebrand\nSponsored\nShop now');
+  const suggested = element('bob\nSuggested for you\nNice view');
+  const following = element('carol\n3h\nFollow up on yesterday');
+  const reel = element('dave\nOriginal audio');
+  const dom = {
+    article: [post, ad, suggested, following, reel],
+    'article:has(a[href*="/reel/"])': [reel]
+  };
+  const page = makePage('https://www.instagram.com/', configFrom({ filters: true }), dom);
+
+  // Selectors are hidden by CSS before the page paints.
+  const css = page.elements['socblock-style'].textContent;
+  assert.match(css, /article:has\(a\[href\*="\/reel\/"\]\) \{ display: none !important; \}/);
+  assert.match(css, /a\[href\*="applink\.instagram\.com"\]/);
+
+  page.runTimers();
+  assert.equal(post.hiddenAs, null);
+  assert.equal(following.hiddenAs, null, '"Follow up" is not a Follow button');
+  assert.equal(ad.hiddenAs, 'ads');
+  assert.equal(ad.display, 'none !important');
+  assert.equal(suggested.hiddenAs, 'suggested');
+  assert.equal(reel.hiddenAs, 'reels');
+
+  const reports = page.messages.filter((m) => m.kind === 'filtered');
+  assert.equal(reports.length, 1);
+  assert.deepEqual(reports[0].counts, { ads: 1, suggested: 1, reels: 1 });
+  assert.equal(typeof reports[0].document, 'string');
+
+  // A second scan finds nothing new and stays quiet.
+  page.page.__socblock.scan();
+  assert.equal(page.messages.filter((m) => m.kind === 'filtered').length, 1);
+});
+
+test('feed items are checked again when their text fills in', () => {
+  const late = element('');
+  const page = makePage('https://www.instagram.com/', configFrom({ filters: true }), { article: [late] });
+  page.runTimers();
+  assert.equal(late.hiddenAs, null);
+
+  late.innerText = 'brand\nSponsored';
+  late.textContent = 'brandSponsored';
+  page.page.__socblock.scan();
+  assert.equal(late.hiddenAs, 'ads');
+});
+
+test('feed filters stay on their own site and can be left out', () => {
+  const ad = element('brand\nSponsored');
+  const other = makePage('https://example.com/', configFrom({ filters: true }), { article: [ad] });
+  other.runTimers();
+  assert.equal(ad.hiddenAs, null);
+  assert.equal(other.elements['socblock-style'], undefined);
+
+  const off = makePage('https://www.instagram.com/', configFrom({ filters: false }), { article: [ad] });
+  off.runTimers();
+  assert.equal(ad.hiddenAs, null);
+});
+
+test('Bilibili open-app buttons are hidden, other buttons are not', () => {
+  const openInApp = element('App内打开');
+  const watchInApp = element('打开App，看高清视频');
+  const signIn = element('登录');
+  const itemSelector = catalog.find((s) => s.id === 'bilibili').filters[0].itemSelector;
+  const page = makePage('https://m.bilibili.com/video/BV1xx411c7mD', configFrom({ filters: true }), {
+    [itemSelector]: [openInApp, watchInApp, signIn]
+  });
+  page.runTimers();
+  assert.equal(openInApp.hiddenAs, 'prompts');
+  assert.equal(watchInApp.hiddenAs, 'prompts');
+  assert.equal(signIn.hiddenAs, null);
+  assert.match(page.elements['socblock-style'].textContent, /\.open-app-img \{ display: none !important; \}/);
+});
+
+test('promoted posts on X and Reddit are hidden', () => {
+  const promoted = element('Some Brand\n@brand\nAd\nTry it today');
+  const tweet = element('Friend\n@friend\n·\n2h\nAd hoc plans tonight');
+  const x = makePage('https://x.com/home', configFrom({ filters: true }), {
+    '[data-testid="cellInnerDiv"]': [promoted, tweet]
+  });
+  x.runTimers();
+  assert.equal(promoted.hiddenAs, 'ads');
+  assert.equal(tweet.hiddenAs, null);
+
+  const adPost = element('Promoted');
+  const reddit = makePage('https://www.reddit.com/', configFrom({ filters: true }), {
+    'shreddit-ad-post': [adPost]
+  });
+  reddit.runTimers();
+  assert.equal(adPost.hiddenAs, 'ads');
 });

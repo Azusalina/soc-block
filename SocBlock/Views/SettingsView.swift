@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The Settings tab.
 struct SettingsView: View {
@@ -10,6 +11,24 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    ForEach(settings.services) { service in
+                        Toggle(isOn: Binding(
+                            get: { settings.service(id: service.id)?.isEnabled ?? false },
+                            set: { settings.setVisible($0, serviceID: service.id) }
+                        )) {
+                            HStack(spacing: 12) {
+                                ServiceIcon(symbol: service.symbol, size: 28)
+                                Text(service.name)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Show on Apps tab")
+                } footer: {
+                    Text("Switch an app off to hide it from the Apps tab and the app menu, for example Reddit or X. Its blocked zones still apply to links opened from other apps.")
+                }
+
                 Section {
                     ForEach(settings.services) { service in
                         NavigationLink {
@@ -24,9 +43,34 @@ struct SettingsView: View {
                         Label("Add a website", systemImage: "plus")
                     }
                 } header: {
-                    Text("Apps")
+                    Text("App settings")
                 } footer: {
-                    Text("Apps you show appear on the Apps tab. Blocked zones apply everywhere inside SocBlock, even when a link comes from another app.")
+                    Text("Blocked zones, feed filters and messages for each app. Blocked zones apply everywhere inside SocBlock, even when a link comes from another app.")
+                }
+
+                Section {
+                    NavigationLink {
+                        SleepModeView()
+                    } label: {
+                        HStack {
+                            Label("Sleep Mode", systemImage: "moon.zzz")
+                            Spacer()
+                            Text(sleepSummary)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Picker(selection: $settings.settings.launchServiceID) {
+                        Text("None").tag(String?.none)
+                        ForEach(settings.visibleServices) { service in
+                            Text(service.name).tag(String?.some(service.id))
+                        }
+                    } label: {
+                        Label("Open at launch", systemImage: "arrow.up.forward.app")
+                    }
+                } header: {
+                    Text("Routine")
+                } footer: {
+                    Text("Open at launch takes you straight into an app when SocBlock starts.")
                 }
 
                 Section {
@@ -80,6 +124,18 @@ struct SettingsView: View {
                 Text("This deletes all recorded time, opens and attempts on this device.")
             }
         }
+    }
+
+    private var sleepSummary: String {
+        let sleep = settings.settings.sleep
+        guard sleep.isEnabled else { return "Off" }
+        let calendar = Calendar.current
+        let day = Date()
+        func time(_ minutes: Int) -> String {
+            let date = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day) ?? day
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        return "\(time(sleep.bedtimeMinutes))–\(time(sleep.wakeMinutes))"
     }
 
     private var appVersion: String {
@@ -156,6 +212,14 @@ struct ServiceSettingsView: View {
                 Toggle("Show on Apps tab", isOn: service.isEnabled)
             }
 
+            if let identity = current.appIdentity {
+                Section {
+                    Toggle("App mode", isOn: service.usesAppIdentity)
+                } footer: {
+                    Text("\(current.name) sees \(identity.name), not a web browser: SocBlock sends the app's identity and answers its in-app bridge, so the site stops pushing you to download the app, and links meant for the app open here. Takes effect the next time you open \(current.name).")
+                }
+            }
+
             Section {
                 if builtInZones.isEmpty && customZones.isEmpty {
                     Text("No zones yet. Add a rule below.")
@@ -176,6 +240,29 @@ struct ServiceSettingsView: View {
                 Text("Blocked zones")
             } footer: {
                 Text("Blocked zones can't be opened. Turning one off asks you to confirm.")
+            }
+
+            if !current.filters.isEmpty {
+                Section {
+                    ForEach(current.filters) { filter in
+                        Toggle(isOn: Binding(
+                            get: { settings.service(id: serviceID)?.filters.first { $0.id == filter.id }?.isEnabled ?? false },
+                            set: { settings.setFilter(filter.id, enabled: $0, serviceID: serviceID) }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(filter.name)
+                                Text(filter.detail)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Feed filters")
+                } footer: {
+                    Text("Hidden quietly, without a block screen. The strip at the top of \(current.name) shows how many were hidden. Changes apply when the page next loads.")
+                }
             }
 
             Section {
@@ -207,6 +294,25 @@ struct ServiceSettingsView: View {
                 Text("Block message")
             } footer: {
                 Text("Shown when someone tries to open a blocked zone in \(current.name). Leave empty to use the default message.")
+            }
+
+            Section {
+                HStack {
+                    Text(homeScreenLink)
+                        .font(.callout.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                    Spacer()
+                    Button("Copy") {
+                        UIPasteboard.general.string = homeScreenLink
+                    }
+                    .buttonStyle(.borderless)
+                }
+            } header: {
+                Text("Home Screen icon")
+            } footer: {
+                Text("In the Shortcuts app, make a shortcut with the Open URL action and this link, then choose Add to Home Screen. Tapping it opens \(current.name) straight inside SocBlock.")
             }
 
             if current.isCustom {
@@ -258,6 +364,10 @@ struct ServiceSettingsView: View {
                 onBack: { showPreview = false }
             )
         }
+    }
+
+    private var homeScreenLink: String {
+        "socblock://open/\(serviceID)"
     }
 
     private func zoneToggle(_ zone: RestrictedZone) -> some View {
