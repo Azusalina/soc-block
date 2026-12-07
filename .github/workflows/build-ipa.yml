@@ -28,8 +28,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Run blocker.js and catalog tests
-        run: node --test tests/blocker.test.mjs
+      - name: Run in-page script and catalog tests
+        run: node --test tests/*.test.mjs
 
   unit-tests:
     name: Unit tests (iOS Simulator)
@@ -146,7 +146,7 @@ jobs:
             exit 1
           fi
           app="build/device/Build/Products/Release-iphoneos/SocBlock.app"
-          for file in SocBlock Info.plist blocker.js catalog.json Assets.car; do
+          for file in SocBlock Info.plist blocker.js bilibili-bridge.js catalog.json Assets.car; do
             test -e "$app/$file" || { echo "::error::$file is missing from the app bundle"; exit 1; }
           done
 

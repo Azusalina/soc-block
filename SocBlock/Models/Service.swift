@@ -15,6 +15,47 @@ struct RestrictedZone: Identifiable, Codable, Hashable {
     var isCustom: Bool
 }
 
+/// Something SocBlock hides from a feed, such as ads or suggested posts. Unlike a
+/// zone it is not a place you can try to enter, so it is hidden without a block screen.
+struct FeedFilter: Identifiable, Codable, Hashable {
+    /// Unique across all services, for example `instagram.ads`.
+    var id: String
+    var name: String
+    var detail: String
+    /// `ads`, `suggested`, `reels` or `prompts`. Counted per kind while an app is open.
+    var kind: String
+    /// CSS selectors hidden outright.
+    var selectors: [String]
+    /// CSS selector for feed items (posts) checked against `textPatterns`. Empty for none.
+    var itemSelector: String
+    /// Regular expressions tested against each of an item's first lines of visible text.
+    var textPatterns: [String]
+    var isEnabled: Bool
+}
+
+/// Rewrites one kind of app link (such as `bilibili://video/…`) to its web page.
+struct SchemeRewrite: Codable, Hashable {
+    /// Regular expression matched against the whole link.
+    var pattern: String
+    /// The web address, with `$1`… standing for the pattern's groups.
+    var template: String?
+    /// Instead of a template: the query item that already holds the web address.
+    var queryParameter: String?
+}
+
+/// How a service is told that it runs inside its own native app instead of a web
+/// browser: the app's user-agent tokens, its JavaScript bridge and its app links.
+struct AppIdentity: Codable, Hashable {
+    /// For the interface, for example "the Bilibili app".
+    var name: String
+    /// Appended to WebKit's own user agent (it replaces the default `Mobile/15E148`).
+    /// `{model}`, `{device}`, `{osVersion}` and `{locale}` are filled in on the device.
+    var userAgent: String
+    /// Name of a bundled script (without `.js`) that provides the app's JavaScript bridge.
+    var bridge: String?
+    var schemeRewrites: [SchemeRewrite]
+}
+
 /// A website-backed app the user opens inside SocBlock.
 struct Service: Identifiable, Codable, Hashable {
     var id: String
@@ -25,11 +66,66 @@ struct Service: Identifiable, Codable, Hashable {
     /// Registrable domains; subdomains match too (`youtube.com` covers `m.youtube.com`).
     var hosts: [String]
     var zones: [RestrictedZone]
+    var filters: [FeedFilter] = []
     /// Shown on the block screen for this service. Empty means "use the default message".
     var blockMessage: String
     /// Shown on the Home screen.
     var isEnabled: Bool
     var isCustom: Bool
+    /// Built-in only: presents the service's own app identity (see `AppIdentity`).
+    var appIdentity: AppIdentity?
+    /// The user's choice to use `appIdentity` ("App mode").
+    var usesAppIdentity: Bool = true
+
+    init(
+        id: String,
+        name: String,
+        symbol: String,
+        homeURL: URL,
+        hosts: [String],
+        zones: [RestrictedZone],
+        filters: [FeedFilter] = [],
+        blockMessage: String,
+        isEnabled: Bool,
+        isCustom: Bool,
+        appIdentity: AppIdentity? = nil,
+        usesAppIdentity: Bool = true
+    ) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.homeURL = homeURL
+        self.hosts = hosts
+        self.zones = zones
+        self.filters = filters
+        self.blockMessage = blockMessage
+        self.isEnabled = isEnabled
+        self.isCustom = isCustom
+        self.appIdentity = appIdentity
+        self.usesAppIdentity = usesAppIdentity
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, symbol, homeURL, hosts, zones, filters, blockMessage, isEnabled, isCustom
+        case appIdentity, usesAppIdentity
+    }
+
+    /// Settings saved by 1.x have no filters or app identity; they still decode.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        symbol = try container.decode(String.self, forKey: .symbol)
+        homeURL = try container.decode(URL.self, forKey: .homeURL)
+        hosts = try container.decode([String].self, forKey: .hosts)
+        zones = try container.decode([RestrictedZone].self, forKey: .zones)
+        filters = try container.decodeIfPresent([FeedFilter].self, forKey: .filters) ?? []
+        blockMessage = try container.decode(String.self, forKey: .blockMessage)
+        isEnabled = try container.decode(Bool.self, forKey: .isEnabled)
+        isCustom = try container.decode(Bool.self, forKey: .isCustom)
+        appIdentity = try container.decodeIfPresent(AppIdentity.self, forKey: .appIdentity)
+        usesAppIdentity = try container.decodeIfPresent(Bool.self, forKey: .usesAppIdentity) ?? true
+    }
 
     var displayHost: String {
         hosts.first ?? homeURL.host ?? homeURL.absoluteString
@@ -37,6 +133,11 @@ struct Service: Identifiable, Codable, Hashable {
 
     var enabledZoneCount: Int {
         zones.filter(\.isEnabled).count
+    }
+
+    /// The identity in effect: present and switched on.
+    var activeAppIdentity: AppIdentity? {
+        usesAppIdentity ? appIdentity : nil
     }
 }
 
@@ -69,6 +170,7 @@ enum ServiceCatalog {
             var merged = base
             merged.isEnabled = saved.isEnabled
             merged.blockMessage = saved.blockMessage
+            merged.usesAppIdentity = saved.usesAppIdentity
             merged.zones = base.zones.map { zone in
                 var zone = zone
                 if let savedZone = saved.zones.first(where: { $0.id == zone.id }) {
@@ -76,6 +178,13 @@ enum ServiceCatalog {
                 }
                 return zone
             } + saved.zones.filter(\.isCustom)
+            merged.filters = base.filters.map { filter in
+                var filter = filter
+                if let savedFilter = saved.filters.first(where: { $0.id == filter.id }) {
+                    filter.isEnabled = savedFilter.isEnabled
+                }
+                return filter
+            }
             result.append(merged)
         }
 

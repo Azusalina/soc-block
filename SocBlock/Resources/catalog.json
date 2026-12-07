@@ -13,10 +13,7 @@
         "id": "youtube.shorts",
         "name": "Shorts",
         "detail": "Short vertical videos, the Shorts tab, Shorts shelves and channel Shorts tabs.",
-        "pathPatterns": [
-          "^/shorts(/|$)",
-          "^/(@[^/]+|channel/[^/]+|c/[^/]+|user/[^/]+)/shorts(/|$)"
-        ],
+        "pathPatterns": ["^/shorts(/|$)", "^/(@[^/]+|channel/[^/]+|c/[^/]+|user/[^/]+)/shorts(/|$)"],
         "hideSelectors": [
           "ytm-pivot-bar-item-renderer:has(.pivot-shorts)",
           "ytm-reel-shelf-renderer",
@@ -35,6 +32,39 @@
         "isEnabled": true,
         "isCustom": false
       }
+    ],
+    "filters": [
+      {
+        "id": "youtube.ads",
+        "name": "Ads",
+        "detail": "Promoted videos and ad cards in the feed and under videos.",
+        "kind": "ads",
+        "selectors": [
+          "ytm-promoted-sparkles-web-renderer",
+          "ytm-promoted-video-renderer",
+          "ytm-companion-ad-renderer",
+          "ytm-display-ad-renderer",
+          "ad-slot-renderer",
+          "ytm-rich-item-renderer:has(ad-slot-renderer)"
+        ],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
+      },
+      {
+        "id": "youtube.prompts",
+        "name": "Open-app prompts",
+        "detail": "Banners and buttons that push you to the YouTube app.",
+        "kind": "prompts",
+        "selectors": [
+          "ytm-mealbar-promo-renderer",
+          "a[href^=\"https://apps.apple.com\"]",
+          "a[href*=\"itunes.apple.com\"]"
+        ],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
+      }
     ]
   },
   {
@@ -52,11 +82,7 @@
         "name": "Reels",
         "detail": "The Reels tab, single reels and the Reels tab on profiles.",
         "pathPatterns": ["^/reels?(/|$)", "^/[^/]+/reels?(/|$)"],
-        "hideSelectors": [
-          "a[href=\"/reels/\"]",
-          "a[href^=\"/reels/\"]",
-          "a[href$=\"/reels/\"]"
-        ],
+        "hideSelectors": ["a[href=\"/reels/\"]", "a[href^=\"/reels/\"]", "a[href$=\"/reels/\"]"],
         "isEnabled": true,
         "isCustom": false
       },
@@ -68,6 +94,59 @@
         "hideSelectors": ["a[href=\"/explore/\"]"],
         "isEnabled": false,
         "isCustom": false
+      }
+    ],
+    "filters": [
+      {
+        "id": "instagram.ads",
+        "name": "Ads",
+        "detail": "Sponsored posts in the home feed.",
+        "kind": "ads",
+        "selectors": [],
+        "itemSelector": "article",
+        "textPatterns": [
+          "^(Sponsored|Gesponsert|Sponsorisé|Sponsorizzato|Patrocinado|Publicidad|Reklam|Реклама|広告|광고|赞助内容|贊助)$"
+        ],
+        "isEnabled": true
+      },
+      {
+        "id": "instagram.suggested",
+        "name": "Suggested posts",
+        "detail": "Posts from accounts you don't follow, such as “Suggested for you”.",
+        "kind": "suggested",
+        "selectors": [],
+        "itemSelector": "article",
+        "textPatterns": [
+          "^Suggested (for you|posts?|reels?)$",
+          "^Because you (follow|liked|viewed|watched)\\b",
+          "^(Sugerencias para ti|Suggestions pour vous|Vorschläge für dich|Sugestões para você|Suggeriti per te|为你推荐|為你推薦|おすすめ)$",
+          "^Follow$"
+        ],
+        "isEnabled": true
+      },
+      {
+        "id": "instagram.feedreels",
+        "name": "Reels in the feed",
+        "detail": "Reels that play inside the home feed. Opening them is blocked either way.",
+        "kind": "reels",
+        "selectors": ["article:has(a[href*=\"/reel/\"])"],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
+      },
+      {
+        "id": "instagram.prompts",
+        "name": "Open-app prompts",
+        "detail": "Banners and buttons that push you to the Instagram app.",
+        "kind": "prompts",
+        "selectors": [
+          "a[href*=\"applink.instagram.com\"]",
+          "a[href^=\"https://apps.apple.com\"]",
+          "a[href*=\"itunes.apple.com\"]"
+        ],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
       }
     ]
   },
@@ -89,6 +168,18 @@
         "hideSelectors": ["a[href=\"/search\"]", "a[href^=\"/search?\"]"],
         "isEnabled": false,
         "isCustom": false
+      }
+    ],
+    "filters": [
+      {
+        "id": "threads.prompts",
+        "name": "Open-app prompts",
+        "detail": "Buttons that push you to the Threads app.",
+        "kind": "prompts",
+        "selectors": ["a[href^=\"https://apps.apple.com\"]", "a[href*=\"itunes.apple.com\"]"],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
       }
     ]
   },
@@ -120,6 +211,18 @@
         "isEnabled": true,
         "isCustom": false
       }
+    ],
+    "filters": [
+      {
+        "id": "facebook.prompts",
+        "name": "Open-app prompts",
+        "detail": "Buttons that push you to the Facebook app.",
+        "kind": "prompts",
+        "selectors": ["a[href^=\"https://apps.apple.com\"]", "a[href*=\"itunes.apple.com\"]"],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
+      }
     ]
   },
   {
@@ -140,6 +243,28 @@
         "hideSelectors": ["a[href=\"/explore\"]", "a[href^=\"/explore/\"]"],
         "isEnabled": false,
         "isCustom": false
+      }
+    ],
+    "filters": [
+      {
+        "id": "x.ads",
+        "name": "Ads",
+        "detail": "Promoted posts in the timeline.",
+        "kind": "ads",
+        "selectors": [],
+        "itemSelector": "[data-testid=\"cellInnerDiv\"]",
+        "textPatterns": ["^(Ad|Promoted)$"],
+        "isEnabled": true
+      },
+      {
+        "id": "x.prompts",
+        "name": "Open-app prompts",
+        "detail": "Buttons that push you to the X app.",
+        "kind": "prompts",
+        "selectors": ["a[href^=\"https://apps.apple.com\"]", "a[href*=\"itunes.apple.com\"]"],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
       }
     ]
   },
@@ -162,6 +287,139 @@
         "isEnabled": false,
         "isCustom": false
       }
+    ],
+    "filters": [
+      {
+        "id": "reddit.ads",
+        "name": "Ads",
+        "detail": "Promoted posts in feeds and comment pages.",
+        "kind": "ads",
+        "selectors": ["shreddit-ad-post", "shreddit-comments-page-ad"],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
+      },
+      {
+        "id": "reddit.prompts",
+        "name": "Open-app prompts",
+        "detail": "The Open App button and links to the Reddit app.",
+        "kind": "prompts",
+        "selectors": [
+          "#xpromo-small-header",
+          "#open-app-header-cta",
+          "a[href*=\"onelink.me\"]",
+          "a[href^=\"https://apps.apple.com\"]",
+          "a[href*=\"itunes.apple.com\"]"
+        ],
+        "itemSelector": "",
+        "textPatterns": [],
+        "isEnabled": true
+      }
     ]
+  },
+  {
+    "id": "bilibili",
+    "name": "Bilibili",
+    "symbol": "tv",
+    "homeURL": "https://m.bilibili.com/",
+    "hosts": ["bilibili.com", "b23.tv"],
+    "blockMessage": "Rankings are switched off. Watch what you came for.",
+    "isEnabled": true,
+    "isCustom": false,
+    "zones": [
+      {
+        "id": "bilibili.ranking",
+        "name": "Rankings",
+        "detail": "The ranking lists (排行榜) and the popular page.",
+        "pathPatterns": ["^/ranking(/|$)", "^/v/popular(/|$)"],
+        "hideSelectors": ["a[href^=\"/ranking\"]", "a[href*=\"bilibili.com/ranking\"]"],
+        "isEnabled": true,
+        "isCustom": false
+      }
+    ],
+    "filters": [
+      {
+        "id": "bilibili.prompts",
+        "name": "Open-app prompts",
+        "detail": "“Download App”, “Open in App” and “Watch more in the App” buttons and badges.",
+        "kind": "prompts",
+        "selectors": [
+          ".open-app-img",
+          "span.open-app",
+          "a[href^=\"https://apps.apple.com\"]",
+          "a[href*=\"itunes.apple.com\"]"
+        ],
+        "itemSelector": ".v5-button, .m-home__no-more, [class*=\"open-app\"], [class*=\"openApp\"], [class*=\"launch-app\"], [class*=\"call-app\"]",
+        "textPatterns": ["^(App内打开|下载 ?App|打开App.*|打开 ?APP.*|去哔哩哔哩App.*|去APP内.*|打开哔哩哔哩.*|App内.*|在App中.*|用App.*)$"],
+        "isEnabled": true
+      }
+    ],
+    "appIdentity": {
+      "name": "the Bilibili app",
+      "userAgent": "Mobile/15E148 BiliApp/80400100 os/ios model/{model} mobi_app/{device} build/80400100 osVer/{osVersion} network/2 channel/AppStore c_locale/{locale} s_locale/{locale} disable_rcmd/0",
+      "bridge": "bilibili-bridge",
+      "schemeRewrites": [
+        {
+          "pattern": "^bilibili://video/(BV[0-9A-Za-z]+)",
+          "template": "https://m.bilibili.com/video/$1"
+        },
+        {
+          "pattern": "^bilibili://video/(?:av)?([0-9]+)",
+          "template": "https://m.bilibili.com/video/av$1"
+        },
+        {
+          "pattern": "^bilibili://space/([0-9]+)",
+          "template": "https://m.bilibili.com/space/$1"
+        },
+        {
+          "pattern": "^bilibili://opus/detail/([0-9]+)",
+          "template": "https://m.bilibili.com/opus/$1"
+        },
+        {
+          "pattern": "^bilibili://following/detail/([0-9]+)",
+          "template": "https://m.bilibili.com/dynamic/$1"
+        },
+        {
+          "pattern": "^bilibili://article/([0-9]+)",
+          "template": "https://www.bilibili.com/read/cv$1"
+        },
+        {
+          "pattern": "^bilibili://pgc/season/ep/([0-9]+)",
+          "template": "https://m.bilibili.com/bangumi/play/ep$1"
+        },
+        {
+          "pattern": "^bilibili://(?:pgc|bangumi)/season/([0-9]+)",
+          "template": "https://m.bilibili.com/bangumi/play/ss$1"
+        },
+        {
+          "pattern": "^bilibili://live/([0-9]+)",
+          "template": "https://live.bilibili.com/h5/$1"
+        },
+        {
+          "pattern": "^bilibili://tag/([0-9]+)",
+          "template": "https://m.bilibili.com/tag/$1"
+        },
+        {
+          "pattern": "^bilibili://search\\?(?:.*&)?keyword=([^&#]+)",
+          "template": "https://m.bilibili.com/search?keyword=$1"
+        },
+        {
+          "pattern": "^bilibili://search",
+          "template": "https://m.bilibili.com/search"
+        },
+        {
+          "pattern": "^bilibili://rank",
+          "template": "https://m.bilibili.com/ranking"
+        },
+        {
+          "pattern": "^bilibili://browser\\?",
+          "queryParameter": "url"
+        },
+        {
+          "pattern": "^bilibili://(?:root|home)",
+          "template": "https://m.bilibili.com/"
+        }
+      ]
+    }
   }
 ]

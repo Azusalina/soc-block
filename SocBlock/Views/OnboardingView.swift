@@ -41,7 +41,7 @@ struct OnboardingView: View {
                     Text("Use your apps.\nSkip the pull.")
                         .font(.system(size: 36, weight: .bold))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("SocBlock opens the apps you choose inside itself and keeps the parts that pull you in, such as Reels and Shorts, closed.")
+                    Text("SocBlock runs the apps you choose inside itself, full screen like the real ones, and keeps the parts that pull you in, such as Reels and Shorts, closed.")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -105,7 +105,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Hide the originals")
                         .font(.system(size: 30, weight: .bold))
-                    Text("SocBlock only guards what you open inside it. Put the original apps out of reach so this becomes the way in.")
+                    Text("SocBlock only guards what you open inside it. If the original apps are still on your phone, put them out of reach so this becomes the way in. Already deleted them? You're set.")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

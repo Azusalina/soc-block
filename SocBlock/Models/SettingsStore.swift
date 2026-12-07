@@ -6,6 +6,40 @@ struct AppSettings: Codable {
     var defaultMessage: String
     var hideEntryPoints: Bool
     var hasOnboarded: Bool
+    var sleep = SleepSchedule()
+    /// The app to open when SocBlock starts, if any.
+    var launchServiceID: String?
+
+    init(
+        services: [Service],
+        defaultMessage: String,
+        hideEntryPoints: Bool,
+        hasOnboarded: Bool,
+        sleep: SleepSchedule = SleepSchedule(),
+        launchServiceID: String? = nil
+    ) {
+        self.services = services
+        self.defaultMessage = defaultMessage
+        self.hideEntryPoints = hideEntryPoints
+        self.hasOnboarded = hasOnboarded
+        self.sleep = sleep
+        self.launchServiceID = launchServiceID
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case services, defaultMessage, hideEntryPoints, hasOnboarded, sleep, launchServiceID
+    }
+
+    /// Settings saved by 1.x have no Sleep Mode or launch app; they still decode.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        services = try container.decode([Service].self, forKey: .services)
+        defaultMessage = try container.decode(String.self, forKey: .defaultMessage)
+        hideEntryPoints = try container.decode(Bool.self, forKey: .hideEntryPoints)
+        hasOnboarded = try container.decode(Bool.self, forKey: .hasOnboarded)
+        sleep = try container.decodeIfPresent(SleepSchedule.self, forKey: .sleep) ?? SleepSchedule()
+        launchServiceID = try container.decodeIfPresent(String.self, forKey: .launchServiceID)
+    }
 
     static var initial: AppSettings {
         AppSettings(
@@ -63,7 +97,19 @@ final class SettingsStore: ObservableObject {
     }
 
     func zoneName(serviceID: String, zoneID: String) -> String {
-        service(id: serviceID)?.zones.first { $0.id == zoneID }?.name ?? zoneID
+        if zoneID == SleepSchedule.zoneID { return SleepSchedule.zoneName }
+        return service(id: serviceID)?.zones.first { $0.id == zoneID }?.name ?? zoneID
+    }
+
+    /// Whether Sleep Mode keeps a service closed right now.
+    func isSleepLocked(serviceID: String, at date: Date = Date()) -> Bool {
+        settings.sleep.isLocked(serviceID: serviceID, at: date)
+    }
+
+    /// The app to open at launch, if it is set and still on the Apps tab.
+    var launchService: Service? {
+        guard let id = settings.launchServiceID else { return nil }
+        return visibleServices.first { $0.id == id }
     }
 
     // MARK: Changes
@@ -84,6 +130,14 @@ final class SettingsStore: ObservableObject {
     func setVisible(_ visible: Bool, serviceID: String) {
         guard let index = settings.services.firstIndex(where: { $0.id == serviceID }) else { return }
         settings.services[index].isEnabled = visible
+    }
+
+    func setFilter(_ filterID: String, enabled: Bool, serviceID: String) {
+        guard
+            let index = settings.services.firstIndex(where: { $0.id == serviceID }),
+            let filterIndex = settings.services[index].filters.firstIndex(where: { $0.id == filterID })
+        else { return }
+        settings.services[index].filters[filterIndex].isEnabled = enabled
     }
 
     @discardableResult
