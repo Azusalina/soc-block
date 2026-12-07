@@ -294,7 +294,23 @@ Maintaining the catalog:
 
 ## Validation results
 
-Checked on 2026-12-03:
+### 2.0.0, checked on 2026-12-07
+
+- `node --test tests/*.test.mjs`: 27 of 27 tests pass, locally (Node 24) and in CI (Node 22).
+  - `tests/blocker.test.mjs` (15) adds the Bilibili zone, feed-filter field checks, hiding ads, suggested posts and feed reels with per-kind counts, items whose text fills in late, host scoping, Bilibili open-app buttons, and X and Reddit promoted posts, each with "must not hide" cases.
+  - `tests/bilibili-app.test.mjs` (12) checks that Bilibili sees its app. It covers:
+    - the user agent passes the pages' `/BiliApp|BiliComic/i` test, with `mobi_app/iphone` or `ipad`, `build/`, `os/ios` and no Safari token;
+    - a js-bridge client written from the pages' protocol finds `window.biliInject` and gets answers for `global.getAllSupport`, `global.getContainerInfo` (`buvid` from cookies, a build that matches the user agent, never `SESSDATA`), `net.getCsrf`, `auth.getUserInfo` (signed in, signed out and offline), `auth.login` and the Android-style message;
+    - unknown calls stay unanswered, the bridge stays off other sites and lookalike hosts, and `bilibili://` links map to web pages.
+- XCTest on the iOS Simulator (GitHub Actions `macos-26`, Xcode 26.6, build 17F113): 42 passed, 0 failed, 0 skipped. That's the 20 from 1.0 plus 22 new ones:
+  - `BilibiliAppModeTests` (6) checks in a real `WKWebView`, with the page loaded at `https://m.bilibili.com/`, that `navigator.userAgent` passes the BiliApp test, `window.biliInject.postMessage` exists, and a `callAsyncJavaScript` round trip gets `global.getAllSupport` and `global.getContainerInfo` answers. It also checks that App mode off, and other services, present Safari with no bridge.
+  - `AppLinkTests` (4), `SleepScheduleTests` (6), `SettingsMigrationTests` (3: 1.x settings decode and merge, round trip, filter and App mode merge) and `FeedFilterConfigTests` (3, including hiding X and Reddit and the launch app).
+- Unsigned Release build for `iphoneos`:
+  - No Swift warnings or errors, and no delegate "nearly matches" warnings.
+  - `SocBlock-2.0.0.ipa` is 682 KB and includes `bilibili-bridge.js`.
+- Not yet checked: a real device against the live sites, signed in, in particular Bilibili pages that use the bridge, the feed filters on today's markup, and Sleep Mode overnight.
+
+### 1.0.0, checked on 2026-12-03
 
 - `node --test tests/blocker.test.mjs`: 8 of 8 tests pass, locally (Node 24) and in CI (Node 22). They cover 39 URL cases across all built-in zones, catalog field checks, host-scoped CSS, tap interception, History API routes, `window.open` and the double-injection guard.
 - XCTest on the iOS Simulator (GitHub Actions `macos-26`, Xcode 26.6): 20 passed, 0 failed, 0 skipped. The tests cover the rule engine, path rules, catalog merge, `sms:` parsing and statistics timing.
